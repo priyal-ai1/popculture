@@ -62,6 +62,11 @@
         <button class="btn btn-blue" data-go="leaderboard">Leaderboard</button>
         <button class="btn btn-green" data-go="how">How to play</button>
       </div>
+      <div class="home-board" aria-live="polite">
+        <div class="hb-head"><b>🏆 Top players</b><span id="hb-source" class="badge"></span></div>
+        <ol id="hb-list" class="hb-list"><li class="muted">Loading scores…</li></ol>
+        <button class="hb-all" data-go="leaderboard">See all players &amp; scores →</button>
+      </div>
       <button id="btn-dash" class="btn btn-small btn-dash hidden" data-go="dash">📊 Owner dashboard: who played &amp; scores</button>
       <div class="home-foot">
         <button class="icon-btn mute-btn" aria-label="Mute">🔊</button>
