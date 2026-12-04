@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#14213d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="Pop Culture: a 10-level balloon-slashing game for teams. Slash the stress and collect the good vibes.">
   <title>Pop Culture · Slash the Stress</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
@@ -31,6 +34,7 @@
     <div class="hud-right">
       <div id="hud-time-box" class="time-box"><span>⏱</span><span id="hud-time">60</span></div>
       <button id="btn-pause" class="icon-btn" aria-label="Pause">❚❚</button>
+      <button class="icon-btn music-btn" aria-label="Music off">🎵</button>
       <button class="icon-btn mute-btn" aria-label="Mute">🔊</button>
     </div>
   </div>
@@ -58,9 +62,11 @@
         <button class="btn btn-blue" data-go="leaderboard">Leaderboard</button>
         <button class="btn btn-green" data-go="how">How to play</button>
       </div>
+      <button id="btn-dash" class="btn btn-small btn-dash hidden" data-go="dash">📊 Player dashboard (owner)</button>
       <div class="home-foot">
         <button class="icon-btn mute-btn" aria-label="Mute">🔊</button>
-        <span>10 levels · 60 seconds each · swipe or tap</span>
+        <button class="icon-btn music-btn" aria-label="Music off">🎵</button>
+        <span>10 levels · 60 seconds each · swipe or tap<br><small class="privacy">Your name, team and scores appear on the shared leaderboard.</small></span>
       </div>
     </div>
   </section>
@@ -85,10 +91,12 @@
         <h2>How to play</h2>
       </div>
       <ol class="rules">
-        <li><b>Swipe</b> (touch) or <b>click &amp; drag</b> (mouse) to slash balloons. A tap pops one too.</li>
+        <li><b>Swipe with your finger</b> (phone/tablet) or <b>click &amp; drag</b> (mouse) to slash balloons. A tap pops one too.</li>
         <li>Every level lasts <b>60 seconds</b>. Reach the <b>Goal</b> to unlock the next level. Score 1.5× the goal for ⭐⭐, or 2× for ⭐⭐⭐.</li>
         <li>Slash <b>3 or more</b> stress balloons in one swipe for a <b>COMBO</b> bonus.</li>
         <li>Your total = the sum of your best score on each level. Climb the leaderboard!</li>
+        <li>Earn <b>badges</b> (Combo King, Sharpshooter, Zen Master…) and <b>brag</b> about them on LinkedIn, Teams or WhatsApp.</li>
+        <li>Every pop plays a note: chain a combo and the notes climb into a melody 🎶</li>
       </ol>
       <h3>💥 Blast these to release the pressure</h3>
       <div class="legend" id="legend-neg"></div>
@@ -111,14 +119,91 @@
       <div class="lb-controls">
         <select id="lb-level" aria-label="Leaderboard filter"></select>
         <button id="lb-refresh" class="btn btn-small btn-blue">↻ Refresh</button>
+        <button id="lb-share" class="btn btn-small btn-brag hidden">📣 Share my rank</button>
+      </div>
+      <div id="lb-tracker" class="tracker hidden">
+        <div><b id="trk-players">0</b><span>Players</span></div>
+        <div><b id="trk-plays">0</b><span>Games played</span></div>
+        <div><b id="trk-today">0</b><span>Active today</span></div>
+        <button class="btn btn-small btn-green" data-go="dash">📊 Open dashboard</button>
+        <p class="trk-note">Only you (the owner) see this tracker.</p>
       </div>
       <div class="lb-wrap">
         <table class="lb">
-          <thead><tr><th>#</th><th>Player</th><th>Team</th><th id="lb-col-levels">Levels</th><th class="num">Score</th></tr></thead>
+          <thead><tr><th>#</th><th>Player</th><th>Team</th><th id="lb-col-levels">Levels</th><th class="owner-col hidden">Games</th><th class="owner-col hidden">Last played</th><th class="num">Score</th></tr></thead>
           <tbody id="lb-body"></tbody>
         </table>
       </div>
     </div>
+  </section>
+
+
+  <!-- ============ OWNER DASHBOARD ============ -->
+  <section id="screen-dash" class="screen dash-screen">
+    <div class="panel dash-panel">
+      <div class="panel-head">
+        <button class="back" data-go="home" aria-label="Back">←</button>
+        <h2>Player dashboard</h2>
+        <span id="dash-source" class="badge"></span>
+      </div>
+      <div class="dash-bar">
+        <small id="dash-updated" class="muted"></small>
+        <span class="grow"></span>
+        <button id="dash-refresh" class="btn btn-small btn-blue">↻ Refresh</button>
+        <button id="dash-copy" class="btn btn-small btn-green">📋 Copy as CSV</button>
+      </div>
+      <p id="dash-status" class="dash-status hidden"></p>
+      <p id="dash-empty" class="dash-status hidden">No one has finished a level yet. Share the game link, and players will appear here live as they play.</p>
+      <div id="dash-kpis" class="kpis"></div>
+
+      <div class="dash-grid">
+        <div class="card">
+          <h3>Games played per day</h3>
+          <p class="sub">Last 14 days · peak <b id="dash-days-max">0</b> · hover a bar for details</p>
+          <div id="dash-days" class="days"></div>
+        </div>
+        <div class="card">
+          <h3>How far players got</h3>
+          <p class="sub">Players who cleared each level</p>
+          <div id="dash-funnel" class="funnel"></div>
+        </div>
+      </div>
+
+      <div class="card" id="dash-players">
+        <div class="card-head">
+          <h3>All players <small id="dash-count" class="muted"></small></h3>
+          <input id="dash-search" type="search" placeholder="Search name or team…" aria-label="Search players">
+        </div>
+        <div class="dash-table">
+          <table>
+            <thead><tr>
+              <th data-k="name">Player</th><th data-k="team">Team</th><th data-k="total" class="n">Total</th>
+              <th data-k="cleared" class="n">Cleared</th><th data-k="plays" class="n live-col">Games</th>
+              <th data-k="first" class="n">First played</th><th data-k="last" class="n">Last played</th>
+            </tr></thead>
+            <tbody id="dash-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="card">
+          <h3>Teams</h3>
+          <div class="dash-table">
+            <table>
+              <thead><tr><th>Team</th><th class="n">Players</th><th class="n live-col">Games</th><th class="n">Avg total</th><th>Top player</th></tr></thead>
+              <tbody id="dash-teams"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Recent games</h3>
+          <ul id="dash-feed" class="feed"></ul>
+        </div>
+      </div>
+      <p class="trk-note">Only you, the owner, can open this dashboard. It counts players who are signed in to Claude.</p>
+    </div>
+    <div id="dash-tip" class="dash-tip hidden" role="tooltip"></div>
   </section>
 
   <!-- ============ RESULT ============ -->
@@ -135,7 +220,12 @@
         <div><b id="res-combo">0</b><span>Best combo</span></div>
         <div><b id="res-power">0</b><span>Good vibes</span></div>
       </div>
+      <div id="res-badges" class="res-badges"></div>
       <p class="res-total-line">Campaign total: <b id="res-total">0</b></p>
+      <div class="brag-row">
+        <button class="btn btn-brag" id="btn-brag">📣 Brag about it</button>
+        <button class="btn btn-small btn-outline" id="btn-challenge">🎯 Challenge a colleague</button>
+      </div>
       <p id="res-tip" class="tip"></p>
       <div class="btn-row">
         <button class="btn btn-primary" id="btn-next">Next level ▶</button>
@@ -160,6 +250,33 @@
     </div>
   </section>
 
+
+  <!-- ============ BRAG / SHARE MODAL ============ -->
+  <div id="brag-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="brag-title">
+    <div class="panel modal-panel">
+      <div class="panel-head">
+        <h2 id="brag-title">Brag about it! 📣</h2>
+        <button id="brag-close" class="back" aria-label="Close">✕</button>
+      </div>
+      <img id="brag-img" class="brag-img" alt="Your Pop Culture score card">
+      <p id="brag-save-hint" class="hint"></p>
+      <div class="share-grid">
+        <a id="share-linkedin" class="share s-linkedin" target="_blank" rel="noopener noreferrer">in<span>LinkedIn</span></a>
+        <a id="share-x" class="share s-x" target="_blank" rel="noopener noreferrer">𝕏<span>X / Twitter</span></a>
+        <a id="share-whatsapp" class="share s-wa" target="_blank" rel="noopener noreferrer">✆<span>WhatsApp</span></a>
+        <a id="share-teams" class="share s-teams" target="_blank" rel="noopener noreferrer">T<span>Teams</span></a>
+        <a id="share-facebook" class="share s-fb" target="_blank" rel="noopener noreferrer">f<span>Facebook</span></a>
+      </div>
+      <textarea id="brag-text" class="brag-text" rows="4" aria-label="Your brag message"></textarea>
+      <div class="btn-row">
+        <button id="brag-copy" class="btn btn-small btn-green">📋 Copy message</button>
+        <button id="brag-native" class="btn btn-small btn-blue hidden">📤 Share…</button>
+        <button id="brag-download" class="btn btn-small btn-yellow">⬇ Save image</button>
+      </div>
+      <p class="hint">Tip: on LinkedIn, attach the score card image to your post for more reach.</p>
+    </div>
+  </div>
+
   <noscript><p class="noscript">Please enable JavaScript to play Pop Culture.</p></noscript>
 
   <script src="js/config.js"></script>
@@ -167,6 +284,8 @@
   <script src="js/audio.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/social.js"></script>
+  <script src="js/dashboard.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
