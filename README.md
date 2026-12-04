@@ -36,6 +36,19 @@ You can also set `EVENT_NAME` in `config.js` (for example `"Wellness Week 2026"`
 
 ---
 
+## ✨ What's new
+
+- **🎶 Funky sound design:** every pop is a "pew" laser note on a musical scale, so combos climb into a melody. A synthesised funk groove plays during levels and speeds up in the last 10 seconds. There's a 🎵 music toggle and a 🔊 mute button, both remembered.
+- **📣 Brag & challenge:** after each level, players get a shareable **score card image** and one-tap sharing to **LinkedIn, X, WhatsApp, Microsoft Teams and Facebook**, plus a "Challenge a colleague" message and a "Share my rank" button on the leaderboard.
+- **🏅 Badges:** Perfect Shift, Combo King, Sharpshooter, Zen Master, Stress Buster and Good Vibes Only.
+- **📊 Owner dashboard** (on the claude.ai version): who played, games per day, how far players got, teams and recent games.
+
+## ▲ Deploy on Vercel
+
+1. Go to **vercel.com → Add New → Project** and import `priyal-ai1/popculture`.
+2. Leave every setting as it is (Framework preset: **Other**, no build command, output directory: root) and click **Deploy**.
+3. Every merge to `main` then goes live automatically. Brag messages use your Vercel address automatically (or set `SHARE_URL` in `js/config.js`).
+
 ## 🎮 How it plays
 
 | Balloon type | Examples | What happens |
@@ -86,7 +99,10 @@ js/data.js                      – ✏️ balloons, levels, goals, wellbeing ti
 js/game.js                      – game engine (canvas, physics, slicing, effects)
 js/main.js                      – screens, HUD and results wiring
 js/storage.js                   – saved progress for each player + live leaderboard client
-js/audio.js                     – synthesised sound effects
+js/audio.js                     – synthesised sound effects + funk music loop
+js/social.js                    – score cards, share links, challenges
+js/dashboard.js                 – owner dashboard (claude.ai version)
+vercel.json                     – Vercel static-site settings
 backend/leaderboard-apps-script.gs – optional Google Sheets leaderboard
 .nojekyll                       – tells GitHub Pages to serve files as-is
 ```
