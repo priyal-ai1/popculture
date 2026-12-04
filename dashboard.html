@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#14213d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Owner dashboard for the Pop Culture game: who played, scores, teams and activity.">
+  <meta name="robots" content="noindex">
+  <title>Pop Culture · Player Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="standalone">
+  <!-- ============ OWNER DASHBOARD ============ -->
+  <section id="screen-dash" class="screen dash-screen active">
+    <div class="panel dash-panel">
+      <div class="panel-head">
+        <a class="back" href="./" aria-label="Back to the game" title="Back to the game">←</a>
+        <h2>Player dashboard</h2>
+        <span id="dash-source" class="badge"></span>
+      </div>
+      <form id="dash-login" class="dash-login hidden" autocomplete="off">
+        <div class="lock-ico" aria-hidden="true">🔒</div>
+        <h3>Owner sign-in</h3>
+        <p class="muted">Enter the dashboard password (the <b>DASHBOARD_KEY</b> you set in your Google Apps Script).</p>
+        <input id="dash-key" type="password" placeholder="Dashboard password" aria-label="Dashboard password" autocomplete="current-password">
+        <button class="btn btn-primary" type="submit">Open dashboard</button>
+        <p id="dash-login-msg" class="dash-login-msg"></p>
+      </form>
+      <div id="dash-body">
+      <div class="dash-bar">
+        <small id="dash-updated" class="muted"></small>
+        <span class="grow"></span>
+        <button id="dash-refresh" class="btn btn-small btn-blue">↻ Refresh</button>
+        <button id="dash-copy" class="btn btn-small btn-green">📋 Copy as CSV</button>
+        <button id="dash-logout" class="btn btn-small btn-outline hidden">Sign out</button>
+      </div>
+      <p id="dash-status" class="dash-status hidden"></p>
+      <p id="dash-empty" class="dash-status hidden">No one has finished a level yet. Share the game link, and players will appear here live as they play.</p>
+      <div id="dash-kpis" class="kpis"></div>
+
+      <div class="dash-grid">
+        <div class="card">
+          <h3>Games played per day</h3>
+          <p class="sub">Last 14 days · peak <b id="dash-days-max">0</b> · hover a bar for details</p>
+          <div id="dash-days" class="days"></div>
+        </div>
+        <div class="card">
+          <h3>How far players got</h3>
+          <p class="sub">Players who cleared each level</p>
+          <div id="dash-funnel" class="funnel"></div>
+        </div>
+      </div>
+
+      <div class="card" id="dash-players">
+        <div class="card-head">
+          <h3>All players <small id="dash-count" class="muted"></small></h3>
+          <input id="dash-search" type="search" placeholder="Search name or team…" aria-label="Search players">
+        </div>
+        <div class="dash-table">
+          <table>
+            <thead><tr>
+              <th data-k="name">Player</th><th data-k="team">Team</th><th data-k="total" class="n">Total</th>
+              <th data-k="cleared" class="n">Cleared</th><th data-k="plays" class="n live-col">Games</th>
+              <th data-k="first" class="n">First played</th><th data-k="last" class="n">Last played</th>
+            </tr></thead>
+            <tbody id="dash-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="card">
+          <h3>Teams</h3>
+          <div class="dash-table">
+            <table>
+              <thead><tr><th>Team</th><th class="n">Players</th><th class="n live-col">Games</th><th class="n">Avg total</th><th>Top player</th></tr></thead>
+              <tbody id="dash-teams"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Recent games</h3>
+          <ul id="dash-feed" class="feed"></ul>
+        </div>
+      </div>
+      <p class="trk-note">Only you, the owner, can open this dashboard.</p>
+      </div>
+    </div>
+    <div id="dash-tip" class="dash-tip hidden" role="tooltip"></div>
+  </section>
+
+  <noscript><p class="noscript">Please enable JavaScript to view the dashboard.</p></noscript>
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

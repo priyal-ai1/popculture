@@ -18,13 +18,20 @@ To test locally, just double-click `index.html`. There's no build step and nothi
 
 ---
 
-## 🏆 Live leaderboard (optional, free, 5 minutes)
+## 📊 Player dashboard: who played, with scores
+
+Open **`/dashboard`** on your site (for example `https://popculture-five.vercel.app/dashboard`).
+It shows the number of players, games played, players active today and this week, games per day, how far players got on each level, every player with their scores (searchable and sortable), team stats and recent games, plus **Copy as CSV**.
+It's protected by a password you choose (`DASHBOARD_KEY` in the Apps Script) and refreshes every minute.
+It needs the Google Sheet below. Every game is also logged in the sheet's **Plays** tab.
+
+## 🏆 Live leaderboard + dashboard data (free, about 3 minutes)
 
 Out of the box, scores are saved **on each device**. That works for a single event laptop or kiosk.
 For a **company-wide live leaderboard** that every player can see:
 
 1. Create a Google Sheet, then open **Extensions → Apps Script**.
-2. Paste in the contents of `backend/leaderboard-apps-script.gs` and click Save.
+2. Paste in the contents of `backend/leaderboard-apps-script.gs`, change **`DASHBOARD_KEY`** at the top to your own secret password, and click Save.
 3. Click **Deploy → New deployment → Web app**. Set *Execute as*: **Me** and *Who has access*: **Anyone** (or anyone in your Google Workspace domain).
 4. Copy the Web-App URL into `js/config.js`:
    ```js
@@ -41,7 +48,7 @@ You can also set `EVENT_NAME` in `config.js` (for example `"Wellness Week 2026"`
 - **🎶 Funky sound design:** every pop is a "pew" laser note on a musical scale, so combos climb into a melody. A synthesised funk groove plays during levels and speeds up in the last 10 seconds. There's a 🎵 music toggle and a 🔊 mute button, both remembered.
 - **📣 Brag & challenge:** after each level, players get a shareable **score card image** and one-tap sharing to **LinkedIn, X, WhatsApp, Microsoft Teams and Facebook**, plus a "Challenge a colleague" message and a "Share my rank" button on the leaderboard.
 - **🏅 Badges:** Perfect Shift, Combo King, Sharpshooter, Zen Master, Stress Buster and Good Vibes Only.
-- **📊 Owner dashboard** (on the claude.ai version): who played, games per day, how far players got, teams and recent games.
+- **📊 Owner dashboard** at `/dashboard` (password-protected): who played, their scores, games per day, how far players got, teams and recent games.
 
 ## ▲ Deploy on Vercel
 
@@ -101,7 +108,8 @@ js/main.js                      – screens, HUD and results wiring
 js/storage.js                   – saved progress for each player + live leaderboard client
 js/audio.js                     – synthesised sound effects + funk music loop
 js/social.js                    – score cards, share links, challenges
-js/dashboard.js                 – owner dashboard (claude.ai version)
+js/dashboard.js                 – owner dashboard logic
+dashboard.html                  – the /dashboard page (password-protected)
 vercel.json                     – Vercel static-site settings
 backend/leaderboard-apps-script.gs – optional Google Sheets leaderboard
 .nojekyll                       – tells GitHub Pages to serve files as-is

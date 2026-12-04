@@ -179,6 +179,13 @@
         try { await post(item); } catch (e) { Store.queue(item); }
       }
     },
+    // Full player list for the owner dashboard (Google Sheets mode; needs the dashboard password)
+    async dashboard(key) {
+      const res = await withTimeout(fetch(url() + '?action=dashboard&key=' + encodeURIComponent(key)), 15000);
+      const j = await res.json();
+      if (!j.ok) throw new Error(j.error || 'failed');
+      return j.players || [];
+    },
     async top(level) {
       if ((await this.mode()) === 'cloud') return cloudTop(level);
       if (!this.enabled()) throw new Error('disabled');

@@ -146,11 +146,21 @@
         <h2>Player dashboard</h2>
         <span id="dash-source" class="badge"></span>
       </div>
+      <form id="dash-login" class="dash-login hidden" autocomplete="off">
+        <div class="lock-ico" aria-hidden="true">🔒</div>
+        <h3>Owner sign-in</h3>
+        <p class="muted">Enter the dashboard password (the <b>DASHBOARD_KEY</b> you set in your Google Apps Script).</p>
+        <input id="dash-key" type="password" placeholder="Dashboard password" aria-label="Dashboard password" autocomplete="current-password">
+        <button class="btn btn-primary" type="submit">Open dashboard</button>
+        <p id="dash-login-msg" class="dash-login-msg"></p>
+      </form>
+      <div id="dash-body">
       <div class="dash-bar">
         <small id="dash-updated" class="muted"></small>
         <span class="grow"></span>
         <button id="dash-refresh" class="btn btn-small btn-blue">↻ Refresh</button>
         <button id="dash-copy" class="btn btn-small btn-green">📋 Copy as CSV</button>
+        <button id="dash-logout" class="btn btn-small btn-outline hidden">Sign out</button>
       </div>
       <p id="dash-status" class="dash-status hidden"></p>
       <p id="dash-empty" class="dash-status hidden">No one has finished a level yet. Share the game link, and players will appear here live as they play.</p>
@@ -201,7 +211,8 @@
           <ul id="dash-feed" class="feed"></ul>
         </div>
       </div>
-      <p class="trk-note">Only you, the owner, can open this dashboard. It counts players who are signed in to Claude.</p>
+      <p class="trk-note">Only you, the owner, can open this dashboard.</p>
+      </div>
     </div>
     <div id="dash-tip" class="dash-tip hidden" role="tooltip"></div>
   </section>

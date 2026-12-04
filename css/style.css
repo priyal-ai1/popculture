@@ -131,6 +131,7 @@ button, input, select { font: inherit; }
 .lb tr.me { background: rgba(255, 214, 10, 0.18) !important; }
 .lb .num { text-align: right; font-family: var(--display); font-weight: 400; font-size: 18px; }
 .badge { font-size: 12px; font-weight: 900; letter-spacing: 1px; padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); text-transform: uppercase; }
+.badge:empty { display: none; }
 .badge.live { background: rgba(46, 194, 126, 0.25); color: #7cf0b4; }
 
 /* ---------- owner tracker ---------- */
@@ -212,6 +213,18 @@ button, input, select { font: inherit; }
   .frow { grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) 2em; }
   .card-head input { flex: 1 1 100%; }
 }
+
+/* ---------- dashboard sign-in + standalone page ---------- */
+.dash-login { max-width: 380px; margin: 20px auto 30px; text-align: center; display: grid; gap: 12px; }
+.dash-login.hidden { display: none; }
+.dash-login h3 { margin: 0; color: #fff; }
+.dash-login input { padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); background: rgba(255, 255, 255, 0.08); color: #fff; font-weight: 800; font-size: 16px; user-select: text; -webkit-user-select: text; }
+.dash-login input:focus { outline: none; border-color: #ffd60a; }
+.lock-ico { font-size: 44px; }
+.dash-login-msg { color: #ff8fa3; font-weight: 800; font-size: 14px; min-height: 1em; }
+a.back { display: grid; place-items: center; text-decoration: none; flex: none; }
+body.standalone { overflow: auto; background: linear-gradient(180deg, #1a2744, #14213d); }
+body.standalone .dash-screen { position: static; display: flex; min-height: 100vh; background: none; }
 
 /* ---------- social / brag ---------- */
 .music-btn.off { opacity: 0.45; text-decoration: line-through; }

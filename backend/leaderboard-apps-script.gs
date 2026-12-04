@@ -1,39 +1,46 @@
 /**
- * POP CULTURE – free live leaderboard (Google Sheets + Apps Script)
+ * POP CULTURE – free live leaderboard + player dashboard (Google Sheets + Apps Script)
  *
- * Setup (5 minutes, no server needed):
+ * Setup (about 3 minutes, no server needed):
  * 1. Create a new Google Sheet, then open Extensions → Apps Script.
- * 2. Delete the sample code, paste this whole file in, and click Save.
- * 3. Click Deploy → New deployment → type "Web app".
- *      Execute as: Me      Who has access: Anyone (or "Anyone in <your company>")
- * 4. Copy the Web-App URL into js/config.js → LEADERBOARD_URL.
+ * 2. Delete the sample code, paste this whole file in.
+ * 3. Change DASHBOARD_KEY below to your own secret password, then click Save.
+ *    (Keep it out of GitHub: it lives only here, in your Google account.)
+ * 4. Click Deploy → New deployment → type "Web app".
+ *      Execute as: Me      Who has access: Anyone
+ * 5. Copy the Web-App URL into js/config.js → LEADERBOARD_URL.
  * When you change this script later, use Deploy → Manage deployments → Edit → New version.
+ *
+ * Sheets created automatically:
+ *   Scores – each player's best score per level (powers the leaderboard)
+ *   Plays  – one row for every game played (powers the dashboard)
  */
 
-const SHEET_NAME = 'Scores';
+const DASHBOARD_KEY = 'change-me-to-a-secret'; // ← your dashboard password
 const LEVELS = 10;
 const MAX_SCORE_PER_LEVEL = 20000; // sanity cap to reject obviously faked scores
 
-function sheet_() {
+function sheet_(name, header) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(SHEET_NAME);
+  let sh = ss.getSheetByName(name);
   if (!sh) {
-    sh = ss.insertSheet(SHEET_NAME);
-    sh.appendRow(['id', 'name', 'team', 'level', 'score', 'updated']);
+    sh = ss.insertSheet(name);
+    sh.appendRow(header);
     sh.setFrozenRows(1);
   }
   return sh;
 }
+function scores_() { return sheet_('Scores', ['id', 'name', 'team', 'level', 'score', 'updated']); }
+function plays_() { return sheet_('Plays', ['time', 'id', 'name', 'team', 'level', 'score', 'stars', 'popped', 'accuracy', 'badges']); }
 
 function clean_(s) {
   return String(s || '').replace(/[\u0000-\u001f<>"`=+@]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
 }
-
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/** Save a score. Keeps only each player's BEST score per level. */
+/** Save a game: log it in Plays, and keep each player's BEST score per level in Scores. */
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
@@ -46,7 +53,13 @@ function doPost(e) {
       return json_({ ok: false, error: 'invalid' });
     }
     const id = (name + '|' + team).toLowerCase();
-    const sh = sheet_();
+    const stars = Math.max(0, Math.min(3, parseInt(d.stars, 10) || 0));
+    const popped = Math.max(0, parseInt(d.popped, 10) || 0);
+    const accuracy = Math.max(0, Math.min(100, parseInt(d.accuracy, 10) || 0));
+    const badges = String(Array.isArray(d.badges) ? d.badges.join(', ') : '').replace(/[\u0000-\u001f<>"`=+@]/g, '').slice(0, 120);
+    plays_().appendRow([new Date(), id, name, team, level, score, stars, popped, accuracy, badges]);
+
+    const sh = scores_();
     const rows = sh.getDataRange().getValues();
     for (let i = 1; i < rows.length; i++) {
       if (rows[i][0] === id && Number(rows[i][3]) === level) {
@@ -63,10 +76,21 @@ function doPost(e) {
   }
 }
 
-/** Read the board. ?level=0 → overall totals; ?level=N → best scores for level N. */
+/**
+ * ?level=0        → overall leaderboard (public)
+ * ?level=N        → best scores on level N (public)
+ * ?action=dashboard&key=YOUR_KEY → every player with full stats (password-protected)
+ */
 function doGet(e) {
-  const level = parseInt(((e && e.parameter) || {}).level || '0', 10) || 0;
-  const rows = sheet_().getDataRange().getValues().slice(1);
+  const p = (e && e.parameter) || {};
+  if (p.action === 'dashboard') {
+    if (!DASHBOARD_KEY || DASHBOARD_KEY === 'change-me-to-a-secret' || p.key !== DASHBOARD_KEY) {
+      return json_({ ok: false, error: 'unauthorized' });
+    }
+    return json_({ ok: true, players: dashboard_() });
+  }
+  const level = parseInt(p.level || '0', 10) || 0;
+  const rows = scores_().getDataRange().getValues().slice(1);
   const map = {};
   rows.forEach(r => {
     if (level && Number(r[3]) !== level) return;
@@ -77,4 +101,32 @@ function doGet(e) {
   });
   const list = Object.keys(map).map(k => map[k]).sort((a, b) => b.score - a.score).slice(0, 50);
   return json_({ ok: true, list: list });
+}
+
+/** Builds one record per player from the Plays log. */
+function dashboard_() {
+  const rows = plays_().getDataRange().getValues().slice(1);
+  const map = {};
+  rows.forEach(r => {
+    const t = new Date(r[0]).getTime(), id = r[1], level = Number(r[4]), score = Number(r[5]) || 0, stars = Number(r[6]) || 0;
+    if (!id || !(level >= 1 && level <= LEVELS)) return;
+    const p = map[id] || (map[id] = {
+      name: r[2], team: r[3], best: new Array(LEVELS).fill(0), stars: new Array(LEVELS).fill(0),
+      plays: 0, firstPlayed: t, lastPlayed: t, history: []
+    });
+    p.name = r[2]; p.team = r[3];
+    p.best[level - 1] = Math.max(p.best[level - 1], score);
+    p.stars[level - 1] = Math.max(p.stars[level - 1], stars);
+    p.plays++;
+    p.firstPlayed = Math.min(p.firstPlayed, t);
+    p.lastPlayed = Math.max(p.lastPlayed, t);
+    p.history.push({ l: level, s: score, t: t });
+  });
+  return Object.keys(map).map(k => {
+    const p = map[k];
+    p.total = p.best.reduce((a, b) => a + b, 0);
+    p.cleared = p.stars.filter(s => s > 0).length;
+    p.history = p.history.slice(-40);
+    return p;
+  }).sort((a, b) => b.total - a.total);
 }

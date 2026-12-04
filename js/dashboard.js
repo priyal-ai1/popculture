@@ -42,11 +42,39 @@
   function status(t) { $('#dash-status').textContent = t; $('#dash-status').classList.toggle('hidden', !t); }
 
   // ---------- open / close ----------
+  const KEY_STORE = 'popculture.dashkey';
+  let refreshTimer = null;
+  function getKey() { try { return localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; } }
+  function setKey(k) { try { if (k) localStorage.setItem(KEY_STORE, k); else localStorage.removeItem(KEY_STORE); } catch (e) { /* private mode */ } }
+  function showLogin(msg) {
+    $('#dash-login').classList.remove('hidden');
+    $('#dash-body').classList.add('hidden');
+    $('#dash-login-msg').textContent = msg || '';
+    status('');
+    setTimeout(() => { try { $('#dash-key').focus(); } catch (e) { /* ignore */ } }, 50);
+  }
+  function showBody() { $('#dash-login').classList.add('hidden'); $('#dash-body').classList.remove('hidden'); }
+
+  async function loadSheet(first) {
+    const key = getKey();
+    if (!key) return showLogin('');
+    if (first) status('Loading players from your Google Sheet…');
+    try {
+      const players = await Leaderboard.dashboard(key);
+      live = true; rows = players.map(norm); status(''); showBody(); render();
+    } catch (e) {
+      if (String(e && e.message) === 'unauthorized') { setKey(''); return showLogin('That password didn\'t match. Use the DASHBOARD_KEY you set in the Apps Script.'); }
+      status("Couldn't reach the Google Sheet right now. Retrying automatically…");
+    }
+  }
+
   async function open() {
     close();
     status('Loading players…');
-    const c = await Leaderboard.cloud();
-    if (c) {
+    const mode = await Leaderboard.mode();
+    if (mode === 'cloud') {
+      showBody();
+      const c = await Leaderboard.cloud();
       live = true;
       loadTimer = setTimeout(() => status("Can't reach the live data yet. It will appear here as soon as it loads."), 10000);
       unsub = c.db.collection('players').orderBy('total', 'desc').limit(1000).onSnapshot(snap => {
@@ -58,19 +86,33 @@
         status('Live data is unavailable right now (' + (err && err.code) + '). Showing players from this device.');
         live = false; rows = Store.allPlayers().map(norm); render();
       });
+    } else if (mode === 'sheet') {
+      await loadSheet(true);
+      refreshTimer = setInterval(() => { if (!document.hidden && getKey()) loadSheet(false); }, 60000); // auto-refresh every minute
     } else {
+      showBody();
       live = false;
       rows = Store.allPlayers().map(norm).filter(r => r.total > 0 || r.cleared > 0);
-      status('');
+      status('Showing players from this device only. Connect the Google Sheet (README → "Live leaderboard") to see everyone who plays.');
       render();
     }
   }
-  function close() { if (unsub) { unsub(); unsub = null; } clearTimeout(loadTimer); }
+  function close() { if (unsub) { unsub(); unsub = null; } clearTimeout(loadTimer); clearInterval(refreshTimer); refreshTimer = null; }
+
+  $('#dash-login').addEventListener('submit', e => {
+    e.preventDefault();
+    const k = $('#dash-key').value.trim();
+    if (!k) return;
+    setKey(k); $('#dash-key').value = '';
+    loadSheet(true);
+  });
+  $('#dash-logout').addEventListener('click', () => { setKey(''); rows = []; showLogin('Signed out of the dashboard on this device.'); });
 
   // ---------- render ----------
   function render() {
     const badge = $('#dash-source');
     badge.textContent = live ? '● LIVE' : 'This device only';
+    $('#dash-logout').classList.toggle('hidden', !getKey());
     badge.className = 'badge ' + (live ? 'live' : '');
     $('#dash-updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -186,9 +228,9 @@
     if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === 'name' || k === 'team') ? 1 : -1; }
     renderTable();
   }));
-  $('#dash-refresh').addEventListener('click', () => { Sound.click(); open(); });
+  $('#dash-refresh').addEventListener('click', () => { if (window.Sound) Sound.click(); open(); });
   $('#dash-copy').addEventListener('click', async () => {
-    Sound.click();
+    if (window.Sound) Sound.click();
     const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const head = ['Name', 'Team', 'Total score', 'Levels cleared', 'Games played', 'First played', 'Last played']
       .concat(D.LEVELS.map((_, i) => 'Level ' + (i + 1) + ' best'));
@@ -214,4 +256,5 @@
   dash.addEventListener('scroll', () => tip.classList.add('hidden'), true);
 
   window.Dashboard = { open, close };
+  if (document.body.classList.contains('standalone')) open();
 })();
