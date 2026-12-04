@@ -253,5 +253,11 @@
   applyMute();
   refreshHome();
   Leaderboard.flush();
-  Leaderboard.isOwner().then(o => $('#btn-dash').classList.toggle('hidden', !o)).catch(() => {});
+  // Owner dashboard button: on claude.ai only the owner sees it; on the website (Vercel)
+  // it shows for everyone but the dashboard itself asks for the owner's password.
+  Leaderboard.mode().then(async m => {
+    const show = m === 'cloud' ? await Leaderboard.isOwner() : true;
+    $('#btn-dash').classList.toggle('hidden', !show);
+    if (show && location.hash === '#dashboard') show && document.querySelector('#btn-dash').click();
+  }).catch(() => {});
 })();
