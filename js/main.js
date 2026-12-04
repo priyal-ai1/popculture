@@ -139,7 +139,7 @@
     if (mode === 'local') { st.textContent = 'Score saved on this device.'; return; }
     st.textContent = 'Posting to the live leaderboard…';
     const p = Store.player;
-    const r = await Leaderboard.submit({ name: p.name, team: p.team, level: res.level + 1, score: res.score });
+    const r = await Leaderboard.submit({ name: p.name, team: p.team, level: res.level + 1, score: res.score, stars: res.stars, popped: res.popped, accuracy: res.accuracy, badges: (res.badges || []).map(b => b.name) });
     st.textContent = r.ok ? '✓ Posted to the live leaderboard'
       : mode === 'cloud' ? 'Saved on this device. (Only invited colleagues can post to the live board.)'
       : 'Saved offline and will post automatically when you reconnect.';
