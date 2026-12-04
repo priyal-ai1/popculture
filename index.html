@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#14213d">
+  <meta name="description" content="Pop Culture: a 10-level balloon-slashing game for teams. Slash the stress and collect the good vibes.">
+  <title>Pop Culture · Slash the Stress</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game" aria-label="Game area: swipe or tap to pop balloons"></canvas>
+
+  <!-- ============ HUD ============ -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-left">
+      <div class="score-box"><span class="score-icon">🎈</span><span id="hud-score">0</span></div>
+      <div id="hud-goalwrap" class="goal-wrap">
+        <div class="goal-label">GOAL <b id="hud-goal">0</b></div>
+        <div class="goal-bar"><div id="hud-goalbar"></div></div>
+      </div>
+    </div>
+    <div class="hud-center">
+      <div id="hud-level" class="hud-level"></div>
+      <div id="hud-effects" class="hud-effects"></div>
+    </div>
+    <div class="hud-right">
+      <div id="hud-time-box" class="time-box"><span>⏱</span><span id="hud-time">60</span></div>
+      <button id="btn-pause" class="icon-btn" aria-label="Pause">❚❚</button>
+      <button class="icon-btn mute-btn" aria-label="Mute">🔊</button>
+    </div>
+  </div>
+
+  <!-- ============ HOME ============ -->
+  <section id="screen-home" class="screen active">
+    <div class="panel home-panel">
+      <div class="logo">
+        <div class="logo-balloons" aria-hidden="true"><span>🎈</span><span>😤</span><span>🎈</span></div>
+        <h1 class="logo-title"><span class="w1">POP</span> <span class="w2">CULTURE</span></h1>
+        <p class="tagline">Slash the stress. Collect the good vibes.</p>
+        <p id="event-name" class="event-name"></p>
+      </div>
+      <form id="player-form" class="player-form" autocomplete="off">
+        <label><span>Your name</span>
+          <input id="in-name" maxlength="20" placeholder="e.g. Priya S." enterkeyhint="go">
+        </label>
+        <label><span>Team / Dept <span class="opt">(optional)</span></span>
+          <input id="in-team" maxlength="20" placeholder="e.g. Marketing" enterkeyhint="go">
+        </label>
+      </form>
+      <button class="btn btn-primary btn-big" id="btn-play">▶ PLAY</button>
+      <div class="btn-row">
+        <button class="btn btn-yellow" data-go="levels">Levels</button>
+        <button class="btn btn-blue" data-go="leaderboard">Leaderboard</button>
+        <button class="btn btn-green" data-go="how">How to play</button>
+      </div>
+      <div class="home-foot">
+        <button class="icon-btn mute-btn" aria-label="Mute">🔊</button>
+        <span>10 levels · 60 seconds each · swipe or tap</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LEVELS ============ -->
+  <section id="screen-levels" class="screen">
+    <div class="panel wide">
+      <div class="panel-head">
+        <button class="back" data-go="home" aria-label="Back">←</button>
+        <h2>Pick your shift</h2>
+        <div class="total">Total <b id="levels-total">0</b></div>
+      </div>
+      <div id="level-grid" class="level-grid"></div>
+    </div>
+  </section>
+
+  <!-- ============ HOW TO PLAY ============ -->
+  <section id="screen-how" class="screen">
+    <div class="panel wide">
+      <div class="panel-head">
+        <button class="back" data-go="home" aria-label="Back">←</button>
+        <h2>How to play</h2>
+      </div>
+      <ol class="rules">
+        <li><b>Swipe</b> (touch) or <b>click &amp; drag</b> (mouse) to slash balloons. A tap pops one too.</li>
+        <li>Every level lasts <b>60 seconds</b>. Reach the <b>Goal</b> to unlock the next level. Score 1.5× the goal for ⭐⭐, or 2× for ⭐⭐⭐.</li>
+        <li>Slash <b>3 or more</b> stress balloons in one swipe for a <b>COMBO</b> bonus.</li>
+        <li>Your total = the sum of your best score on each level. Climb the leaderboard!</li>
+      </ol>
+      <h3>💥 Blast these to release the pressure</h3>
+      <div class="legend" id="legend-neg"></div>
+      <h3>✨ Pop these good vibes for power-ups (they have a star)</h3>
+      <div class="legend" id="legend-pos"></div>
+      <h3>⚠️ Don't touch these!</h3>
+      <div class="legend" id="legend-haz"></div>
+      <div class="center"><button class="btn btn-primary" data-go="home">Got it!</button></div>
+    </div>
+  </section>
+
+  <!-- ============ LEADERBOARD ============ -->
+  <section id="screen-leaderboard" class="screen">
+    <div class="panel wide">
+      <div class="panel-head">
+        <button class="back" data-go="home" aria-label="Back">←</button>
+        <h2>Leaderboard</h2>
+        <span id="lb-source" class="badge"></span>
+      </div>
+      <div class="lb-controls">
+        <select id="lb-level" aria-label="Leaderboard filter"></select>
+        <button id="lb-refresh" class="btn btn-small btn-blue">↻ Refresh</button>
+      </div>
+      <div class="lb-wrap">
+        <table class="lb">
+          <thead><tr><th>#</th><th>Player</th><th>Team</th><th id="lb-col-levels">Levels</th><th class="num">Score</th></tr></thead>
+          <tbody id="lb-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RESULT ============ -->
+  <section id="screen-result" class="screen">
+    <div class="panel result-panel">
+      <p id="res-level" class="res-level"></p>
+      <h2 id="res-title">Shift complete!</h2>
+      <div id="res-stars" class="stars"></div>
+      <div class="res-score"><span id="res-score">0</span><small>Goal <span id="res-goal">0</span></small></div>
+      <p id="res-best" class="res-best"></p>
+      <div class="res-stats">
+        <div><b id="res-popped">0</b><span>Stress popped</span></div>
+        <div><b id="res-acc">0%</b><span>Accuracy</span></div>
+        <div><b id="res-combo">0</b><span>Best combo</span></div>
+        <div><b id="res-power">0</b><span>Good vibes</span></div>
+      </div>
+      <p class="res-total-line">Campaign total: <b id="res-total">0</b></p>
+      <p id="res-tip" class="tip"></p>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-next">Next level ▶</button>
+        <button class="btn btn-yellow" id="btn-retry">↻ Retry</button>
+        <button class="btn btn-blue" data-go="levels">Levels</button>
+        <button class="btn btn-green" data-go="leaderboard">Scores</button>
+      </div>
+      <p id="res-submit" class="submit-status"></p>
+    </div>
+  </section>
+
+  <!-- ============ PAUSE ============ -->
+  <section id="screen-pause" class="screen">
+    <div class="panel small">
+      <h2>Coffee break ☕</h2>
+      <p class="muted">Your game is paused.</p>
+      <div class="btn-col">
+        <button class="btn btn-primary" id="btn-resume">▶ Resume</button>
+        <button class="btn btn-yellow" id="btn-restart">↻ Restart level</button>
+        <button class="btn btn-blue" id="btn-quit">Quit to menu</button>
+      </div>
+    </div>
+  </section>
+
+  <noscript><p class="noscript">Please enable JavaScript to play Pop Culture.</p></noscript>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
