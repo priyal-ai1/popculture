@@ -14,7 +14,7 @@
     currentScreen = name;
     document.querySelectorAll('.screen').forEach(el => el.classList.toggle('active', el.id === 'screen-' + name));
     $('#hud').classList.toggle('hidden', !(name === 'play' || name === 'pause'));
-    if (name === 'home') refreshHome();
+    if (name === 'home') { refreshHome(); renderHomeBoard(); }
     if (name === 'levels') renderLevels();
     if (name === 'leaderboard') renderLeaderboard();
     if (name === 'dash') Dashboard.open(); else Dashboard.close();
@@ -238,6 +238,26 @@
   let lastList = [];
 
 
+  // ---------- home-screen top players (visible to everyone) ----------
+  let hbReq = 0;
+  async function renderHomeBoard() {
+    const req = ++hbReq;
+    const mode = await Leaderboard.mode();
+    let list, live = false;
+    if (mode !== 'local') { try { list = await Leaderboard.top(0); live = true; } catch (e) { list = Store.localBoard(0); } }
+    else list = Store.localBoard(0);
+    if (req !== hbReq) return;
+    $('#hb-source').textContent = live ? '● LIVE' : 'This device';
+    $('#hb-source').className = 'badge ' + (live ? 'live' : '');
+    const me = (Store.player.name + '|' + Store.player.team).toLowerCase();
+    $('#hb-list').innerHTML = list.length ? list.slice(0, 5).map((r, i) => {
+      const mine = (String(r.name) + '|' + String(r.team || '')).toLowerCase() === me;
+      return '<li class="' + (mine ? 'me' : '') + '"><span class="hb-rank">' + (['🥇', '🥈', '🥉'][i] || (i + 1)) + '</span><span class="hb-name">' + esc(r.name) +
+        (r.team ? ' <small>' + esc(r.team) + '</small>' : '') + '</span><b>' + (+r.score || 0) + '</b></li>';
+    }).join('') : '<li class="muted">No scores yet. Be the first on the board! 🎈</li>';
+  }
+  setInterval(() => { if (currentScreen === 'home' && !document.hidden) renderHomeBoard(); }, 30000);
+
   // ---------- how-to legend ----------
   function legend(sel, items, descFn, cls) {
     $(sel).innerHTML = items.map(d => '<div class="legend-item ' + cls + '"><span class="dot" style="--c:' + (d.color || '#222') + '">' + d.face + '</span><div><b>' + esc(d.label) + '</b><small>' + esc(descFn(d)) + '</small></div></div>').join('');
@@ -252,6 +272,7 @@
   if (C.EVENT_NAME) $('#event-name').textContent = C.EVENT_NAME;
   applyMute();
   refreshHome();
+  renderHomeBoard();
   Leaderboard.flush();
   // Owner dashboard button: on claude.ai only the owner sees it; on the website (Vercel)
   // it shows for everyone but the dashboard itself asks for the owner's password.
